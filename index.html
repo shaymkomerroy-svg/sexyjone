@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ভিডিও স্ট্রিমিং</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding-bottom: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo {
+            font-size: 32px;
+        }
+
+        .user-info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 45px 12px 15px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+            color: #667eea;
+        }
+
+        .category-section {
+            margin-bottom: 30px;
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .category-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .view-all {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .view-all:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 15px;
+        }
+
+        .video-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .video-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .video-thumbnail {
+            width: 100%;
+            aspect-ratio: 16/9;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .video-info {
+            padding: 10px;
+        }
+
+        .video-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .video-meta {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .lock-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .lock-icon {
+            font-size: 36px;
+        }
+
+        .ads-count {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .close-btn {
+            font-size: 28px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .video-player-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .video-player {
+            width: 100%;
+            max-height: 100%;
+            border-radius: 10px;
+        }
+
+        .unlock-section {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .unlock-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .unlock-title {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .unlock-desc {
+            font-size: 16px;
+            margin-bottom: 30px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .watch-ad-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: #fff;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .watch-ad-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(245, 87, 108, 0.6);
+        }
+
+        .ad-container {
+            background: #000;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .ad-placeholder {
+            background: #222;
+            padding: 100px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .ad-timer {
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .skip-ad-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 10px 30px;
+            border: none;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .skip-ad-btn.active {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            cursor: pointer;
+            opacity: 1;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        @media (max-width: 768px) {
+            .video-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 10px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .category-title {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1><span class="logo">🎬</span> ভিডিও স্ট্রিমিং</h1>
+                <div class="user-info">
+                    <span id="userName">ইউজার</span>
+                </div>
+            </div>
+            <div class="search-container">
+                <input type="text" class="search-box" id="searchInput" placeholder="সার্চ করুন...">
+                <span class="search-icon">🔍</span>
+            </div>
+        </header>
+
+        <div id="videoContent">
+            <div class="loading">লোড হচ্ছে...</div>
+        </div>
+
+        <div id="searchResults" style="display: none;">
+            <div class="category-section">
+                <div class="category-header">
+                    <div class="category-title">সার্চ রেজাল্ট</div>
+                </div>
+                <div class="video-grid" id="searchGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="videoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">ভিডিও</h2>
+                <span class="close-btn" onclick="closeModal()">×</span>
+            </div>
+            <div class="video-player-container" id="playerContainer">
+                <!-- Video player or unlock section will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration (আপনার Firebase config এখানে যোগ করুন)
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT_ID.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Telegram Web App initialization
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let currentUser = {
+            id: tg.initDataUnsafe?.user?.id || 'demo_user',
+            name: tg.initDataUnsafe?.user?.first_name || 'Demo User',
+            watchedAds: {}
+        };
+
+        let allVideos = [];
+        let categories = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('userName').textContent = currentUser.name;
+            loadUserData();
+            loadVideos();
+            setupSearch();
+        });
+
+        // Load user data
+        function loadUserData() {
+            database.ref('users/' + currentUser.id).once('value').then((snapshot) => {
+                const userData = snapshot.val();
+                if (userData) {
+                    currentUser.watchedAds = userData.watchedAds || {};
+                }
+            });
+        }
+
+        // Save user data
+        function saveUserData() {
+            database.ref('users/' + currentUser.id).set({
+                name: currentUser.name,
+                watchedAds: currentUser.watchedAds,
+                lastActive: Date.now()
+            });
+        }
+
+        // Load videos from Firebase
+        function loadVideos() {
+            database.ref('videos').once('value').then((snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    allVideos = Object.keys(data).map(key => ({
+                        id: key,
+                        ...data[key]
+                    }));
+                    
+                    // Group by category
+                    const categoryMap = {};
+                    allVideos.forEach(video => {
+                        if (!categoryMap[video.category]) {
+                            categoryMap[video.category] = [];
+                        }
+                        categoryMap[video.category].push(video);
+                    });
+                    
+                    categories = Object.keys(categoryMap).map(cat => ({
+                        name: cat,
+                        videos: categoryMap[cat]
+                    }));
+                    
+                    displayVideos();
+                } else {
+                    // Demo data if no videos in Firebase
+                    loadDemoData();
+                }
+            }).catch(error => {
+                console.error('Error loading videos:', error);
+                loadDemoData();
+            });
+        }
+
+        // Demo data
+        function loadDemoData() {
+            categories = [
+                {
+                    name: 'নাটক',
+                    videos: [
+                        { id: '1', title: 'প্রেমের গল্প', category: 'নাটক', duration: '45:00' },
+                        { id: '2', title: 'হাসির নাটক', category: 'নাটক', duration: '30:00' },
+                        { id: '3', title: 'রোমান্টিক নাটক', category: 'নাটক', duration: '50:00' }
+                    ]
+                },
+                {
+                    name: 'সিনেমা',
+                    videos: [
+                        { id: '4', title: 'অ্যাকশন মুভি', category: 'সিনেমা', duration: '120:00' },
+                        { id: '5', title: 'কমেডি মুভি', category: 'সিনেমা', duration: '110:00' },
+                        { id: '6', title: 'থ্রিলার মুভি', category: 'সিনেমা', duration: '130:00' }
+                    ]
+                },
+                {
+                    name: 'ওয়েব সিরিজ',
+                    videos: [
+                        { id: '7', title: 'ক্রাইম সিরিজ', category: 'ওয়েব সিরিজ', duration: '35:00' },
+                        { id: '8', title: 'রহস্য সিরিজ', category: 'ওয়েব সিরিজ', duration: '40:00' }
+                    ]
+                }
+            ];
+            
+            allVideos = categories.flatMap(cat => cat.videos);
+            displayVideos();
+        }
+
+        // Display videos
+        function displayVideos() {
+            const content = document.getElementById('videoContent');
+            content.innerHTML = '';
+            
+            categories.forEach(category => {
+                const section = document.createElement('div');
+                section.className = 'category-section';
+                
+                section.innerHTML = `
+                    <div class="category-header">
+                        <div class="category-title">${category.name}</div>
+                        <div class="view-all">সব দেখুন →</div>
+                    </div>
+                    <div class="video-grid">
+                        ${category.videos.map(video => createVideoCard(video)).join('')}
+                    </div>
+                `;
+                
+                content.appendChild(section);
+            });
+        }
+
+        // Create video card
+        function createVideoCard(video) {
+            const watchedCount = currentUser.watchedAds[video.id] || 0;
+            const isUnlocked = watchedCount >= 5;
+            
+            return `
+                <div class="video-card" onclick="openVideo('${video.id}')">
+                    <div class="video-thumbnail">🎥</div>
+                    <div class="video-info">
+                        <div class="video-title">${video.title}</div>
+                        <div class="video-meta">${video.duration || 'N/A'}</div>
+                    </div>
+                    ${!isUnlocked ? `
+                        <div class="lock-overlay">
+                            <div class="lock-icon">🔒</div>
+                            <div class="ads-count">${watchedCount}/5 বিজ্ঞাপন</div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Open video
+        function openVideo(videoId) {
+            const video = allVideos.find(v => v.id === videoId);
+            if (!video) return;
+            
+            const watchedCount = currentUser.watchedAds[videoId] || 0;
+            const isUnlocked = watchedCount >= 5;
+            
+            document.getElementById('modalTitle').textContent = video.title;
+            const container = document.getElementById('playerContainer');
+            
+            if (isUnlocked) {
+                // Show video player
+                container.innerHTML = `
+                    <video class="video-player" controls autoplay>
+                        <source src="${video.url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}" type="video/mp4">
+                        আপনার ব্রাউজার ভিডিও সাপোর্ট করে না।
+                    </video>
+                `;
+            } else {
+                // Show unlock section
+                container.innerHTML = `
+                    <div class="unlock-section">
+                        <div class="unlock-icon">🔒</div>
+                        <div class="unlock-title">ভিডিও আনলক করুন</div>
+                        <div class="unlock-desc">
+                            এই ভিডিও দেখতে আরও ${5 - watchedCount}টি বিজ্ঞাপন দেখুন
+                        </div>
+                        <button class="watch-ad-btn" onclick="watchAd('${videoId}')">
+                            বিজ্ঞাপন দেখুন (${watchedCount}/5)
+                        </button>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('videoModal').style.display = 'block';
+        }
+
+        // Watch ad
+        function watchAd(videoId) {
+            const container = document.getElementById('playerContainer');
+            let countdown = 5;
+            
+            container.innerHTML = `
+                <div class="ad-container">
+                    <div class="ad-placeholder">
+                        <h2>🎯 বিজ্ঞাপন</h2>
+                        <p style="margin-top: 20px;">এটি একটি নমুনা বিজ্ঞাপন</p>
+                    </div>
+                    <div class="ad-timer">বিজ্ঞাপন শেষ হবে: <span id="countdown">${countdown}</span> সেকেন্ডে</div>
+                    <button class="skip-ad-btn" id="skipBtn">স্কিপ করুন</button>
+                </div>
+            `;
+            
+            const timer = setInterval(() => {
+                countdown--;
+                document.getElementById('countdown').textContent = countdown;
+                
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    const skipBtn = document.getElementById('skipBtn');
+                    skipBtn.classList.add('active');
+                    skipBtn.style.cursor = 'pointer';
+                    skipBtn.textContent = 'এগিয়ে যান';
+                    skipBtn.onclick = () => completeAd(videoId);
+                }
+            }, 1000);
+        }
+
+        // Complete ad watching
+        function completeAd(videoId) {
+            currentUser.watchedAds[videoId] = (currentUser.watchedAds[videoId] || 0) + 1;
+            saveUserData();
+            
+            const watchedCount = currentUser.watchedAds[videoId];
+            
+            if (watchedCount >= 5) {
+                tg.showAlert('🎉 ভিডিও আনলক হয়েছে!', () => {
+                    closeModal();
+                    loadVideos();
+                });
+            } else {
+                tg.showAlert(`✅ বিজ্ঞাপন সম্পূর্ণ! আরও ${5 - watchedCount}টি বিজ্ঞাপন দেখুন।`, () => {
+                    openVideo(videoId);
+                });
+            }
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('videoModal').style.display = 'none';
+            const videos = document.querySelectorAll('video');
+            videos.forEach(video => video.pause());
+        }
+
+        // Setup search
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            let searchTimeout;
+            
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    performSearch(e.target.value);
+                }, 300);
+            });
+        }
+
+        // Perform search
+        function performSearch(query) {
+            const videoContent = document.getElementById('videoContent');
+            const searchResults = document.getElementById('searchResults');
+            const searchGrid = document.getElementById('searchGrid');
+            
+            if (!query.trim()) {
+                videoContent.style.display = 'block';
+                searchResults.style.display = 'none';
+                return;
+            }
+            
+            const filtered = allVideos.filter(video => 
+                video.title.toLowerCase().includes(query.toLowerCase()) ||
+                video.category.toLowerCase().includes(query.toLowerCase())
+            );
+            
+            videoContent.style.display = 'none';
+            searchResults.style.display = 'block';
+            
+            if (filtered.length > 0) {
+                searchGrid.innerHTML = filtered.map(video => createVideoCard(video)).join('');
+            } else {
+                searchGrid.innerHTML = '<div class="no-results">কোন ফলাফল পাওয়া যায়নি</div>';
+            }
+        }
+
+        // Click outside modal to close
+        window.onclick = function(event) {
+            const modal = document.getElementById('videoModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
